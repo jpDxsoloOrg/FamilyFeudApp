@@ -1,10 +1,12 @@
 // Fast Money's Stage. Picks and the reveal choice live in the console, because the dock presses them.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { teamName, playerName } from "../lib/gameHelpers";
+import type { Judge } from "../hooks/useJudge";
 import type { FmRevealView, FmSlot } from "../lib/hostCue";
 import type { ApiGame, ApiHostFastMoneyRow, FastMoneyQuestion } from "../lib/types";
 import { FastMoneyBoard } from "./FastMoneyBoard";
 import { FinalSummary } from "./host/FinalSummary";
+import { JudgeVerdict } from "./host/JudgePanel";
 
 const POLL_MS = 1500;
 
@@ -126,7 +128,7 @@ function LiveAnswers({ game, questions, answers, names, onBuzzDuplicate }: Answe
   );
 }
 
-function RevealCard({ view, onSlot, onPick }: { view: FmRevealView; onSlot: (slot: FmSlot) => void; onPick: (match: number | null) => void }) {
+function RevealCard({ view, judge, onSlot, onPick }: { view: FmRevealView; judge: Judge | undefined; onSlot: (slot: FmSlot) => void; onPick: (match: number | null) => void }) {
   const { slots, active, question, suggested, choice } = view;
   const next = active.next;
   return (
@@ -149,18 +151,28 @@ function RevealCard({ view, onSlot, onPick }: { view: FmRevealView; onSlot: (slo
             {next.answer ?? "(no answer)"}
             {next.skipped && <span className="hx-tag hx-tag--plain">skipped</span>}
           </p>
+          {judge && next.answer && (
+            <div className="hx-judge">
+              <button type="button" className="hx-mini" disabled={judge.asking} onClick={() => judge.ask({ slot: active.slot, questionIndex: next.questionIndex })}>
+                {judge.asking ? "Asking the judge…" : "Ask the judge"}
+              </button>
+              <JudgeVerdict judge={judge} board={question.answers} />
+            </div>
+          )}
           <div className="hx-matches" role="group" aria-label="Matches board answer">
             {question.answers.map((answer, index) => (
               <button key={index} type="button" className="hx-match" aria-pressed={choice === index} onClick={() => onPick(index)}>
                 <kbd className="hx-key">{index + 1}</kbd>
                 <span className="hx-match__text">{answer.text}</span>
-                {suggested === index && <span className="hx-tag">suggested</span>}
+                {suggested === index && <span className="hx-tag hx-tag--plain">suggested</span>}
+                {judge?.verdict?.matchedIndex === index && <span className="hx-tag">judge</span>}
                 <span className="hx-match__points">{answer.points}</span>
               </button>
             ))}
             <button type="button" className="hx-match" aria-pressed={choice === null} onClick={() => onPick(null)}>
               <kbd className="hx-key">0</kbd>
               <span className="hx-match__text">Not on the board (0)</span>
+              {judge?.verdict?.matchedIndex === null && <span className="hx-tag">judge</span>}
             </button>
           </div>
         </>
@@ -176,6 +188,8 @@ interface Props {
   answers: ApiHostFastMoneyRow[];
   picks: FastMoneyPicks;
   reveal: FmRevealView | undefined;
+  /** Undefined unless the AI features are unlocked. */
+  judge: Judge | undefined;
   /** Called while a turn runs so live answers stay fresh (they do not fan out). */
   onPoll: () => void;
   onBuzzDuplicate: (questionIndex: number) => void;
@@ -183,7 +197,7 @@ interface Props {
   onRevealPick: (match: number | null) => void;
 }
 
-export function HostFastMoney({ gameId, game, questions, answers, picks, reveal, onPoll, onBuzzDuplicate, onRevealSlot, onRevealPick }: Props) {
+export function HostFastMoney({ gameId, game, questions, answers, picks, reveal, judge, onPoll, onBuzzDuplicate, onRevealSlot, onRevealPick }: Props) {
   const fm = game.fastMoney;
   const running = fm?.timerEndsAt !== null && fm?.timerEndsAt !== undefined;
 
@@ -201,7 +215,7 @@ export function HostFastMoney({ gameId, game, questions, answers, picks, reveal,
   if (fm.stage === "REVEAL") {
     return (
       <div className="hx-fm-split">
-        {reveal && <RevealCard view={reveal} onSlot={onRevealSlot} onPick={onRevealPick} />}
+        {reveal && <RevealCard view={reveal} judge={judge} onSlot={onRevealSlot} onPick={onRevealPick} />}
         <FastMoneyBoard fastMoney={fm} questionCount={game.config.fastMoneyQuestionCount} target={game.config.fastMoneyTarget} questions={questions} playerNames={names} />
       </div>
     );

@@ -53,6 +53,7 @@ const handlers: Record<string, Handler> = {
   checkAccessCode: h.checkAccessCode,
   testAi: h.testAi,
   generateQuestions: h.generateQuestions,
+  judgeAnswer: h.judgeAnswer,
 };
 
 export async function handler(event: AppSyncResolverEvent<Record<string, unknown>>): Promise<unknown> {

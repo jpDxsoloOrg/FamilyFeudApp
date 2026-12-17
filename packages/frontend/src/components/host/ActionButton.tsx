@@ -108,6 +108,7 @@ export function ActionButton({ action, className = "" }: Props) {
     "data-outline": outline ? "" : undefined,
     "data-hold": hold ? "" : undefined,
     "data-holding": holding ? "" : undefined,
+    "data-suggested": action.suggested ? "" : undefined,
   };
   const content = (
     <>
