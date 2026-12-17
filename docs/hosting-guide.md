@@ -10,7 +10,8 @@ TV or projector with a browser for the display, and each player's phone.
    hosting to another device.
 2. **Settings**: how many rounds (default 4), the point multiplier per round (default 1, 1, 2, 3),
    strikes before a steal (3), and the Fast Money question count (5), timers (20 s and 25 s) and
-   target (200).
+   target (200). Untick **Play Fast Money** to end the game after the last round instead; you then
+   need no Fast Money questions.
 3. **Survey questions**: one per round, up to 8 answers each with points. The board sorts them by
    points for you. Aim for answers that add up to about 100.
 4. **Fast Money questions**: at least as many as the question count. Quick, one-word-answer
@@ -73,8 +74,9 @@ chats side by side, read only, so you can follow along but not post. Messages va
 
 ## Sound
 
-The buzz-in, strike and answer reveal sounds play on the TV and the host console, not on players'
-phones, so the room hears them once. **Buzz dup** in Fast Money plays its sound on the host console
+The buzz-in, strike and answer reveal sounds play on the TV and on every player's device. The host
+console plays them too, unless the TV window has sound on in the same browser. If a room or a call
+echoes, mute the TV or the players' devices with their speaker buttons. **Buzz dup** in Fast Money plays its sound on the host console
 and the answering player's device. Tap the TV screen or press a key once before the game, because browsers keep a page
 silent until then.
 
