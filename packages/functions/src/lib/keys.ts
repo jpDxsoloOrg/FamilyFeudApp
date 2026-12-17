@@ -45,6 +45,9 @@ export const keys = {
     pk: chatPk(gameId, teamId),
     sk: `MSG#${String(sentAt).padStart(15, "0")}#${id}`,
   }),
+  // Both outside GAME# for the same reason; they expire by TTL.
+  accessCodeMisses: (gameId: string, window: number): TableKey => ({ pk: `AICODE#${gameId}`, sk: `WINDOW#${window}` }),
+  aiCalls: (day: string): TableKey => ({ pk: "AICALLS", sk: `DAY#${day}` }),
   joinCode: (code: string): TableKey => ({ pk: `JOIN#${code.toUpperCase()}`, sk: "GAME" }),
 };
 

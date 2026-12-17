@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BankParseError, parseBank, parseBankCsv, parseBankJson, splitCsvLine, toBankCsv, toBankJson, type QuestionBank } from "./questionBank.js";
+import { BankParseError, keepValidQuestions, parseBank, parseBankCsv, parseBankJson, splitCsvLine, toBankCsv, toBankJson, type QuestionBank } from "./questionBank.js";
 
 const bank: QuestionBank = {
   surveys: [{ text: "Name a pet", answers: [{ text: "Dog", points: 55 }, { text: "Cat, the fluffy", points: 30 }] }],
@@ -56,5 +56,46 @@ describe("parseBank", () => {
   it("sniffs JSON vs CSV", () => {
     expect(parseBank(toBankJson(bank))).toEqual(bank);
     expect(parseBank(toBankCsv(bank))).toEqual(bank);
+  });
+});
+
+describe("keepValidQuestions", () => {
+  const q = (text: string, ...answers: [string, number][]) => ({ text, answers: answers.map(([t, points]) => ({ text: t, points })) });
+
+  it("keeps good questions, sorted highest first, and counts the bad ones", () => {
+    const { questions, dropped } = keepValidQuestions(
+      [
+        q("Name a pet", ["Cat", 30], ["Dog", 60]),
+        q("No answers"),
+        q("Same twice", ["Cat", 30], ["cat!", 20]),
+        q("Fraction", ["Cat", 1.5]),
+        q("Nine", ...Array.from({ length: 9 }, (_, i): [string, number] => [`a${i}`, 1])),
+        q("x".repeat(201), ["Cat", 30]),
+        q("Long answer", ["y".repeat(61), 30]),
+        q("Pointless", ["Cat", 0]),
+        "nonsense",
+        null,
+      ],
+      [],
+      20,
+    );
+    expect(questions).toEqual([q("Name a pet", ["Dog", 60], ["Cat", 30])]);
+    expect(dropped).toBe(9);
+  });
+
+  it("drops repeats of earlier questions whatever the punctuation", () => {
+    const result = keepValidQuestions([q("name a PET!", ["Dog", 9]), q("Name a fruit", ["Fig", 9]), q("Name a fruit.", ["Fig", 9])], ["Name a pet"], 20);
+    expect(result.questions.map((x) => x.text)).toEqual(["Name a fruit"]);
+    expect(result.dropped).toBe(2);
+  });
+
+  it("shrinks a board that totals more than 100", () => {
+    const [question] = keepValidQuestions([q("Name a pet", ["Dog", 80], ["Cat", 60])], [], 1).questions;
+    expect(question.answers).toEqual([{ text: "Dog", points: 57 }, { text: "Cat", points: 42 }]);
+  });
+
+  it("stops at the limit and survives a reply that isn't a list", () => {
+    expect(keepValidQuestions([q("A", ["x", 1]), q("B", ["x", 1])], [], 1).questions).toHaveLength(1);
+    expect(keepValidQuestions({ no: 1 }, [], 5)).toEqual({ questions: [], dropped: 0 });
   });
 });

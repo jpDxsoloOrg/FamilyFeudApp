@@ -10,6 +10,7 @@ const PLAYER_ID_KEY = "familyfeud.playerId";
 const DISPLAY_NAME_KEY = "familyfeud.displayName";
 const HOST_TOKEN_PREFIX = "familyfeud.hostToken.";
 const LAST_GAME_KEY = "familyfeud.lastGame";
+const ACCESS_CODE_KEY = "familyfeud.accessCode";
 
 /** Storage can throw (private mode, blocked site data); degrade to "nothing stored". */
 function read(key: string): string | null {
@@ -98,4 +99,17 @@ export function setLastGame(game: LastGame): void {
 
 export function clearLastGame(): void {
   remove(LAST_GAME_KEY);
+}
+
+/** The owner's access code, kept across games (unlike host tokens, which are per game). */
+export function getAccessCode(): string | null {
+  return read(ACCESS_CODE_KEY);
+}
+
+export function setAccessCode(code: string): void {
+  write(ACCESS_CODE_KEY, code);
+}
+
+export function clearAccessCode(): void {
+  remove(ACCESS_CODE_KEY);
 }

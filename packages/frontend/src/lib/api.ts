@@ -1,4 +1,5 @@
 // Task 2.7 — fetch-based GraphQL client plus every operation the app sends.
+import type { BankQuestion } from "@familyfeud/core";
 import { apiConfig } from "./config";
 import type {
   ApiFastMoneyView,
@@ -14,7 +15,7 @@ import type {
   SurveyAnswerInput,
 } from "./types";
 
-export type ApiErrorCode = "NOT_FOUND" | "FORBIDDEN" | "VALIDATION" | "CONFLICT" | "UNAUTHORIZED" | "NETWORK" | "UNKNOWN";
+export type ApiErrorCode = "NOT_FOUND" | "FORBIDDEN" | "VALIDATION" | "CONFLICT" | "ACCESS_CODE" | "AI_UNAVAILABLE" | "UNAUTHORIZED" | "NETWORK" | "UNKNOWN";
 
 /**
  * AppSync reports a resolver failure as the *class name* the Lambda threw, so
@@ -25,6 +26,8 @@ const CODE_BY_ERROR_TYPE: Partial<Record<string, ApiErrorCode>> = {
   ForbiddenError: "FORBIDDEN",
   ValidationError: "VALIDATION",
   ConflictError: "CONFLICT",
+  AccessCodeError: "ACCESS_CODE",
+  AiUnavailableError: "AI_UNAVAILABLE",
   UnauthorizedException: "UNAUTHORIZED",
 };
 
@@ -447,4 +450,48 @@ export async function deleteFastMoneyQuestion(gameId: string, hostToken: string,
     { gameId, hostToken, number },
   );
   return data.deleteFastMoneyQuestion;
+}
+
+/* ---------- access code ---------- */
+
+export async function checkAccessCode(gameId: string, hostToken: string, accessCode: string): Promise<{ ready: boolean }> {
+  const data = await gql<{ checkAccessCode: { ready: boolean } }>(
+    `mutation CheckAccessCode($gameId: ID!, $hostToken: String!, $accessCode: String!) {
+      checkAccessCode(gameId: $gameId, hostToken: $hostToken, accessCode: $accessCode) { ready }
+    }`,
+    { gameId, hostToken, accessCode },
+  );
+  return data.checkAccessCode;
+}
+
+export async function testAi(gameId: string, hostToken: string, accessCode: string): Promise<boolean> {
+  const data = await gql<{ testAi: boolean }>(
+    `mutation TestAi($gameId: ID!, $hostToken: String!, $accessCode: String!) {
+      testAi(gameId: $gameId, hostToken: $hostToken, accessCode: $accessCode)
+    }`,
+    { gameId, hostToken, accessCode },
+  );
+  return data.testAi;
+}
+
+export type QuestionKind = "SURVEY" | "FAST_MONEY";
+
+/** The most the server writes per call (MAX_GENERATE_BATCH there). */
+export const GENERATE_BATCH = 4;
+
+export async function generateQuestions(
+  gameId: string,
+  hostToken: string,
+  accessCode: string,
+  request: { kind: QuestionKind; count: number; theme: string; avoid: string[] },
+): Promise<{ questions: BankQuestion[]; dropped: number }> {
+  const data = await gql<{ generateQuestions: { questions: BankQuestion[]; dropped: number } }>(
+    `mutation GenerateQuestions($gameId: ID!, $hostToken: String!, $accessCode: String!, $kind: QuestionKind!, $count: Int!, $theme: String, $avoid: [String!]!) {
+      generateQuestions(gameId: $gameId, hostToken: $hostToken, accessCode: $accessCode, kind: $kind, count: $count, theme: $theme, avoid: $avoid) {
+        dropped questions { text answers { text points } }
+      }
+    }`,
+    { gameId, hostToken, accessCode, ...request },
+  );
+  return data.generateQuestions;
 }

@@ -39,3 +39,17 @@ export class ConflictError extends AppError {
     super("CONFLICT", message);
   }
 }
+
+/** Wrong, changed or unset access code; the browser forgets its copy on this one. */
+export class AccessCodeError extends AppError {
+  constructor(message = "That code didn't work") {
+    super("ACCESS_CODE", message);
+  }
+}
+
+/** Claude could not answer. Nothing in the game has changed. */
+export class AiUnavailableError extends AppError {
+  constructor(message = "The AI isn't available") {
+    super("AI_UNAVAILABLE", message);
+  }
+}

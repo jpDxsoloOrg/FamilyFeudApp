@@ -51,6 +51,20 @@ export default $config({
     // lazily at runtime.
     const apiParamName = `/familyfeud/${$app.stage}/api`;
 
+    // The AI features are locked behind an access code the owner sets by hand
+    // (docs/deploying.md). No value is created here, so the code never passes
+    // through SST state and a deploy can't overwrite it; until it is set, AI
+    // stays locked for everyone.
+    const accessCode = new aws.secretsmanager.Secret("AiAccessCode", {
+      name: `familyfeud/${$app.stage}/ai-access-code`,
+      description: "Access code that unlocks the AI features (plain string, 16+ characters); set by hand.",
+      recoveryWindowInDays: $app.stage === "production" ? 30 : 0,
+    });
+    // Music League's Anthropic key, shared on purpose. That app owns the secret;
+    // this one only reads it. Secrets Manager adds six random characters to ARNs.
+    const anthropicSecretName = "music-league/anthropic";
+    const anthropicSecretArn = $interpolate`arn:aws:secretsmanager:${aws.getRegionOutput().name}:${aws.getCallerIdentityOutput().accountId}:secret:${anthropicSecretName}-??????`;
+
     const lambdaSource = api.addDataSource({
       name: "lambda",
       lambda: {
@@ -61,8 +75,15 @@ export default $config({
           TABLE_NAME: table.name,
           INTERNAL_SECRET: internalSecret.result,
           API_PARAM_NAME: apiParamName,
+          ACCESS_CODE_SECRET_ID: accessCode.arn,
+          ANTHROPIC_SECRET_ID: anthropicSecretName,
         },
-        permissions: [{ actions: ["ssm:GetParameter"], resources: ["*"] }],
+        // AI calls take seconds; AppSync itself gives up at 30.
+        timeout: "28 seconds",
+        permissions: [
+          { actions: ["ssm:GetParameter"], resources: ["*"] },
+          { actions: ["secretsmanager:GetSecretValue"], resources: [accessCode.arn, anthropicSecretArn] },
+        ],
       },
     });
 
@@ -109,6 +130,9 @@ export default $config({
       "finishGame",
       "sendPlayerMessage",
       "sendTeamMessage",
+      "checkAccessCode",
+      "testAi",
+      "generateQuestions",
     ];
     const queries = ["game", "hostGame", "fastMoneyView", "teamMessages"];
 

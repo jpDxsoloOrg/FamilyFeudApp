@@ -42,6 +42,30 @@ gh secret set AWS_ACCESS_KEY_ID --body "<key id>"
 gh secret set AWS_SECRET_ACCESS_KEY --body "<secret>"
 ```
 
+## AI features: access code and API key
+
+The AI features are hidden and refused until the host enters an access code in Setup. Two values in
+AWS Secrets Manager (us-east-1) control them. Neither belongs in the repo, GitHub or a chat.
+
+| Secret | What it is |
+|--------|------------|
+| `familyfeud/<stage>/ai-access-code` | The access code. The deploy creates it empty; you set the value by hand, per stage |
+| `music-league/anthropic` | The Anthropic API key, **shared with Music League**, which owns it. This app only reads it, so replacing or revoking that key affects both apps |
+
+To generate a code and set it (use `production` instead of `dev` for the real site), run this. It
+shows the code once, so save it in your password manager:
+
+```sh
+CODE=$(openssl rand -hex 24); echo "$CODE"; AWS_PROFILE=league-szn aws secretsmanager put-secret-value --region us-east-1 --secret-id familyfeud/dev/ai-access-code --secret-string "$CODE"
+```
+
+Codes shorter than 16 characters are ignored. To change the code, run it again: within about a
+minute the old one stops working, and browsers that remembered it forget it and hide the AI features.
+
+Limits (in `packages/functions/src/ai/gate.ts`): 5 wrong codes per game in 15 minutes, and 200 AI
+calls per stage per day (UTC), failed calls included. Generating questions uses one call for
+every 4 questions. **Test AI** in Setup makes one small real call.
+
 ## Custom domain
 
 `jpdxsolo.com` DNS is managed in Namecheap, so SST cannot create records itself. To serve the site

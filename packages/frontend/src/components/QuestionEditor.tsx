@@ -1,5 +1,5 @@
 // Task 2.8 — shared editor for a survey / Fast Money question: text + up to 8 answers with points.
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import type { SurveyAnswerInput } from "../lib/types";
 
 export const MAX_ANSWERS = 8;
@@ -20,6 +20,8 @@ interface Props {
   initial: QuestionDraft;
   /** Numbers already in use (other than `initial.number`), to refuse a collision. */
   takenNumbers: number[];
+  /** For a question that has no number yet. */
+  hideNumber?: boolean;
   busy: boolean;
   error?: string;
   onSave: (draft: QuestionDraft) => void;
@@ -50,7 +52,8 @@ function parseRows(rows: AnswerDraft[]): { answers: SurveyAnswerInput[]; problem
   return { answers };
 }
 
-export function QuestionEditor({ title, initial, takenNumbers, busy, error, onSave, onCancel }: Props) {
+export function QuestionEditor({ title, initial, takenNumbers, hideNumber = false, busy, error, onSave, onCancel }: Props) {
+  const id = useId();
   const [number, setNumber] = useState(String(initial.number));
   const [text, setText] = useState(initial.text);
   const [rows, setRows] = useState<AnswerDraft[]>(() => toDrafts(initial.answers));
@@ -93,24 +96,26 @@ export function QuestionEditor({ title, initial, takenNumbers, busy, error, onSa
   return (
     <form className="card form" onSubmit={submit} noValidate>
       <h3>{title}</h3>
-      <div className="field field--row">
-        <label className="label" htmlFor="q-number">
-          #
-        </label>
-        <input
-          id="q-number"
-          className="input input--small input--points"
-          inputMode="numeric"
-          value={number}
-          onChange={(event) => setNumber(event.target.value)}
-        />
-      </div>
+      {!hideNumber && (
+        <div className="field field--row">
+          <label className="label" htmlFor={`${id}-number`}>
+            #
+          </label>
+          <input
+            id={`${id}-number`}
+            className="input input--small input--points"
+            inputMode="numeric"
+            value={number}
+            onChange={(event) => setNumber(event.target.value)}
+          />
+        </div>
+      )}
       <div className="field">
-        <label className="label" htmlFor="q-text">
+        <label className="label" htmlFor={`${id}-text`}>
           Question
         </label>
         <input
-          id="q-text"
+          id={`${id}-text`}
           className="input"
           value={text}
           maxLength={200}
