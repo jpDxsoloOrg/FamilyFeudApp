@@ -262,6 +262,14 @@ type GeneratedQuestions {
   dropped: Int!
 }
 
+"The AI judge's opinion; the host still makes the call."
+type Verdict {
+  "Null = not on the board."
+  matchedIndex: Int
+  alreadyRevealed: Boolean!
+  reason: String!
+}
+
 type AccessCheck {
   "False when no API key is set."
   ready: Boolean!
@@ -348,6 +356,8 @@ type Mutation {
   testAi(gameId: ID!, hostToken: String!, accessCode: String!): Boolean!
   "Writes up to 4 questions for the host to look over; saves nothing. avoid = questions already generated but not yet in a bank."
   generateQuestions(gameId: ID!, hostToken: String!, accessCode: String!, kind: QuestionKind!, count: Int!, theme: String, avoid: [String!]!): GeneratedQuestions!
+  "Advice on an unclear answer, for the host only: changes nothing and has no subscription, because it can name hidden answers. Rounds: round + answer. Fast Money reveal: slot + questionIndex."
+  judgeAnswer(gameId: ID!, hostToken: String!, accessCode: String!, round: Int, answer: String, slot: Int, questionIndex: Int): Verdict!
 }
 
 type Subscription {

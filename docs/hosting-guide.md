@@ -66,6 +66,15 @@ The console walks you through it; the display and phones follow automatically.
    shows the win.
 5. **Finish game**.
 
+## The AI judge
+
+If you have entered the access code in Setup, the console gets a judge for answers you are not sure
+about. In a round, type what the player said under the board and press **Ask the judge**. In the Fast
+Money reveal, press **Ask the judge** next to the answer. It says whether the answer matches something
+on the board and why, and marks the tile or **Strike** in gold. It never presses anything: you still
+make the call. Only your console shows it, and it can name hidden answers, so keep that screen to
+yourself. If it takes longer than about 8 seconds, it gives up and you decide.
+
 ## Team chat
 
 Each team has a chat on their phones or computers for quick huddles during a face-off or steal. It is not

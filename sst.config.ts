@@ -133,6 +133,7 @@ export default $config({
       "checkAccessCode",
       "testAi",
       "generateQuestions",
+      "judgeAnswer",
     ];
     const queries = ["game", "hostGame", "fastMoneyView", "teamMessages"];
 

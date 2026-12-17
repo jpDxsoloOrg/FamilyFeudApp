@@ -22,6 +22,8 @@ export interface CueAction {
   hold?: boolean;
   title?: string;
   icon?: LucideIcon;
+  /** The judge points here; the host still has to press it. */
+  suggested?: boolean;
   /** Router link instead of a press. */
   to?: string;
   run: () => void;
@@ -163,6 +165,20 @@ export function fmRevealView(
     choice: picked ? picked.match : suggested,
     allRevealed: rows.length > 0 && rows.every((row) => row.revealed),
   };
+}
+
+/**
+ * Names the exact guess being judged. Anything that moves play on (a reveal, a
+ * strike, the next guesser, the next Fast Money answer) changes it, which
+ * retires the old verdict and any still on its way.
+ */
+export function judgeContextKey(game: ApiGame, reveal: FmRevealView | undefined): string {
+  const next = reveal?.active.next;
+  if (reveal && next) return `fm-${fmPickKey(reveal.active.slot, next.questionIndex)}`;
+  const round = game.status === "ROUND_ACTIVE" ? game.currentRound : null;
+  if (!round) return "none";
+  const shown = round.board.filter((slot) => slot.revealed).length;
+  return ["round", round.number, round.state, round.currentGuesserPlayerId, round.strikes, shown].join("-");
 }
 
 /* ---------- helpers ---------- */

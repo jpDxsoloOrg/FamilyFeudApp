@@ -495,3 +495,24 @@ export async function generateQuestions(
   );
   return data.generateQuestions;
 }
+
+export interface Verdict {
+  matchedIndex: number | null;
+  alreadyRevealed: boolean;
+  reason: string;
+}
+
+/** A round answer the host typed in, or a Fast Money answer the server already has. */
+export type JudgeCase = { round: number; answer: string } | { slot: number; questionIndex: number };
+
+export async function judgeAnswer(gameId: string, hostToken: string, accessCode: string, judged: JudgeCase): Promise<Verdict> {
+  const data = await gql<{ judgeAnswer: Verdict }>(
+    `mutation JudgeAnswer($gameId: ID!, $hostToken: String!, $accessCode: String!, $round: Int, $answer: String, $slot: Int, $questionIndex: Int) {
+      judgeAnswer(gameId: $gameId, hostToken: $hostToken, accessCode: $accessCode, round: $round, answer: $answer, slot: $slot, questionIndex: $questionIndex) {
+        matchedIndex alreadyRevealed reason
+      }
+    }`,
+    { gameId, hostToken, accessCode, ...judged },
+  );
+  return data.judgeAnswer;
+}

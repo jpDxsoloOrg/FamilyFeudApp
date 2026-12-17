@@ -15,12 +15,14 @@ import { HostFastMoney, useFastMoneyPicks } from "../components/HostFastMoney";
 import { HostRound } from "../components/HostRound";
 import { HostTeamChats } from "../components/HostTeamChats";
 import { HostTokenGate } from "../components/HostTokenGate";
+import { useAccessCode } from "../hooks/useAccessCode";
 import { useCountdown } from "../hooks/useCountdown";
 import { useDisplayWindow } from "../hooks/useDisplayWindow";
 import { useHostGame, type UseHostGameResult } from "../hooks/useHostGame";
 import { useHostKeys, type HostUiKeys } from "../hooks/useHostKeys";
 import { play } from "../lib/sounds";
 import { useHostRun } from "../hooks/useHostRun";
+import { useJudge } from "../hooks/useJudge";
 import { useJustRevealed } from "../hooks/useJustRevealed";
 import { useDisplaySound, type DisplaySound } from "../hooks/useDisplaySound";
 import { useSounds } from "../hooks/useSounds";
@@ -50,7 +52,7 @@ import {
   strike,
   undoRoundAction,
 } from "../lib/api";
-import { canRevealIn, cueFor, fmPickKey, fmRevealView, type CueActions, type FmPick, type FmSlot } from "../lib/hostCue";
+import { canRevealIn, cueFor, fmPickKey, judgeContextKey, fmRevealView, type CueActions, type FmPick, type FmSlot } from "../lib/hostCue";
 import type { ApiGame, ApiGameUpdate } from "../lib/types";
 import "../host.css";
 
@@ -226,7 +228,12 @@ function HostConsole({ gameId: id, token, game, live, muted, toggleMuted, justRe
     onRestore: (playerId) => void run(() => restorePlayer(id, token, playerId)),
   };
 
+  const access = useAccessCode(id, token);
+  const asked = useJudge(id, token, access, judgeContextKey(game, reveal));
+  const judge = access.unlocked && access.ready ? asked : undefined;
+
   const cue = cueFor({ game, host, gameId: id, unused: surveys.unused, survey: surveys.selected, short: surveys.short, picks, reveal, seconds, actions });
+  if (game.status === "ROUND_ACTIVE" && judge?.verdict?.matchedIndex === null && cue.strike?.enabled) cue.strike = { ...cue.strike, suggested: true };
 
   const hasTeams = game.teams.length > 0;
   const toggleChats = useCallback(() => setChatOpen((open) => !open), []);
@@ -325,6 +332,7 @@ function HostConsole({ gameId: id, token, game, live, muted, toggleMuted, justRe
           pendingReveals={runner.pendingReveals}
           justRevealed={justRevealed}
           strikeFlashKey={lastEvent?.event === "STRIKE" ? lastEvent.serverTime : null}
+          judge={judge}
           onReveal={actions.reveal}
           onSkipContestant={(teamId) => void run(() => skipContestant(id, token, teamId))}
         />
@@ -336,6 +344,7 @@ function HostConsole({ gameId: id, token, game, live, muted, toggleMuted, justRe
           answers={host?.fastMoneyAnswers ?? []}
           picks={picks}
           reveal={reveal}
+          judge={judge}
           onPoll={refreshHost}
           onBuzzDuplicate={(questionIndex) =>
             void guarded(async () => {
