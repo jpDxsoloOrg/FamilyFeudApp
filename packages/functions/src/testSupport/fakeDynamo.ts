@@ -66,6 +66,12 @@ function evaluateAtom(atom: string, item: Item | undefined, names: Names, values
     if (!item) return false;
     return item[resolveName(equals[1], names)] === values[equals[2]];
   }
+  const lessThan = /^(\S+) < (\S+)$/.exec(atom);
+  if (lessThan) {
+    const left = item?.[resolveName(lessThan[1], names)];
+    const right = values[lessThan[2]];
+    return typeof left === "number" && typeof right === "number" && left < right;
+  }
   throw new Error(`fakeDynamo: unsupported condition atom "${atom}"`);
 }
 

@@ -246,6 +246,27 @@ type TeamMessage {
   sentAt: Float!
 }
 
+enum QuestionKind {
+  SURVEY
+  FAST_MONEY
+}
+
+type GeneratedQuestion {
+  text: String!
+  answers: [SurveyAnswer!]!
+}
+
+type GeneratedQuestions {
+  questions: [GeneratedQuestion!]!
+  "How many the AI wrote that broke the rules and were left out."
+  dropped: Int!
+}
+
+type AccessCheck {
+  "False when no API key is set."
+  ready: Boolean!
+}
+
 type Query {
   "Public, player-safe view. Hidden answers and Fast Money questions are stripped."
   game(gameId: ID!): Game
@@ -320,6 +341,13 @@ type Mutation {
 
   "The team is taken from the player's own record."
   sendTeamMessage(gameId: ID!, playerId: ID!, text: String!): TeamMessage!
+
+  # ---- AI (host + the owner's access code, checked on every call) ----
+  checkAccessCode(gameId: ID!, hostToken: String!, accessCode: String!): AccessCheck!
+  "Makes one tiny real call to prove the connection works."
+  testAi(gameId: ID!, hostToken: String!, accessCode: String!): Boolean!
+  "Writes up to 4 questions for the host to look over; saves nothing. avoid = questions already generated but not yet in a bank."
+  generateQuestions(gameId: ID!, hostToken: String!, accessCode: String!, kind: QuestionKind!, count: Int!, theme: String, avoid: [String!]!): GeneratedQuestions!
 }
 
 type Subscription {

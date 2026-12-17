@@ -1,5 +1,5 @@
 // Task 2.6 — upsertSurvey, deleteSurvey, upsertFastMoneyQuestion, deleteFastMoneyQuestion, setLineupPins.
-import type { FastMoneyQuestion, LineupPins, Survey, SurveyAnswer } from "@familyfeud/core";
+import { MAX_ANSWER_LENGTH, MAX_QUESTION_LENGTH, type FastMoneyQuestion, type LineupPins, type Survey, type SurveyAnswer } from "@familyfeud/core";
 import { requiredArray, requiredInt, requiredString, type Args } from "../lib/args.js";
 import { requireHost } from "../lib/auth.js";
 import { deleteItem, putItem, updateItem } from "../lib/db.js";
@@ -9,8 +9,6 @@ import type { FastMoneyQuestionItem, SurveyItem } from "../lib/mappers.js";
 import { toHostGame, type LineupView } from "../lib/views.js";
 
 export const MAX_BOARD_ANSWERS = 8;
-export const MAX_QUESTION_LENGTH = 200;
-export const MAX_ANSWER_LENGTH = 60;
 export const MAX_ANSWER_POINTS = 100;
 const MAX_QUESTION_NUMBER = 99;
 

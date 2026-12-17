@@ -7,3 +7,4 @@ export * from "./buzz.js";
 export * from "./fastMoney.js";
 export * from "./messages.js";
 export * from "./chat.js";
+export * from "./ai.js";

@@ -15,6 +15,8 @@ export interface QuestionBank {
 export const BANK_FORMAT = "familyfeud-bank";
 export const BANK_VERSION = 1;
 export const MAX_BANK_ANSWERS = 8;
+export const MAX_QUESTION_LENGTH = 200;
+export const MAX_ANSWER_LENGTH = 60;
 
 export class BankParseError extends Error {
   constructor(message: string) {
@@ -144,4 +146,47 @@ export function parseBankCsv(csv: string): QuestionBank {
 /** Sniff the format from the content. */
 export function parseBank(content: string): QuestionBank {
   return content.trimStart().startsWith("{") ? parseBankJson(content) : parseBankCsv(content);
+}
+
+/* ---------- generated questions ---------- */
+
+/** Case, spacing and punctuation don't make a question new. */
+function questionKey(text: string): string {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function cleanGenerated(raw: unknown): BankQuestion {
+  const { text, answers } = cleanQuestion(raw, "question");
+  if (text.length > MAX_QUESTION_LENGTH) throw new BankParseError("question too long");
+  if (answers.some((a) => a.text.length > MAX_ANSWER_LENGTH)) throw new BankParseError("answer too long");
+  if (new Set(answers.map((a) => questionKey(a.text))).size !== answers.length) throw new BankParseError("repeated answer");
+  const total = answers.reduce((sum, a) => sum + a.points, 0);
+  if (total === 0) throw new BankParseError("no points");
+  // A model's sums drift; shrink an over-full board to 100 instead of losing the question.
+  const scaled = total > 100 ? answers.map((a) => ({ ...a, points: Math.floor((a.points * 100) / total) })) : answers;
+  return { text, answers: [...scaled].sort((a, b) => b.points - a.points) };
+}
+
+/**
+ * Keep the usable questions from an untrusted generated list: each must pass the
+ * import rules and not repeat one in `avoid` or an earlier one in the list.
+ */
+export function keepValidQuestions(raw: unknown, avoid: readonly string[], limit: number): { questions: BankQuestion[]; dropped: number } {
+  const seen = new Set(avoid.map(questionKey));
+  const questions: BankQuestion[] = [];
+  let dropped = 0;
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    if (questions.length >= limit) break;
+    try {
+      const question = cleanGenerated(entry);
+      const key = questionKey(question.text);
+      if (seen.has(key)) throw new BankParseError("repeated question");
+      seen.add(key);
+      questions.push(question);
+    } catch (cause) {
+      if (!(cause instanceof BankParseError)) throw cause;
+      dropped += 1;
+    }
+  }
+  return { questions, dropped };
 }

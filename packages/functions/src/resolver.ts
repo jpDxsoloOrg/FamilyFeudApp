@@ -49,6 +49,10 @@ const handlers: Record<string, Handler> = {
   finishGame: h.finishGame,
   sendPlayerMessage: h.sendPlayerMessage,
   sendTeamMessage: h.sendTeamMessage,
+  // ai
+  checkAccessCode: h.checkAccessCode,
+  testAi: h.testAi,
+  generateQuestions: h.generateQuestions,
 };
 
 export async function handler(event: AppSyncResolverEvent<Record<string, unknown>>): Promise<unknown> {

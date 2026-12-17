@@ -1,12 +1,16 @@
 // Task 2.8 — game config, survey authoring, Fast Money question authoring.
+import type { QuestionBank } from "@familyfeud/core";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
+import { AccessCodePanel } from "../components/AccessCodePanel";
 import { CopyButton } from "../components/CopyButton";
 import { GameLineup } from "../components/GameLineup";
+import { GenerateQuestions } from "../components/GenerateQuestions";
 import { HostTokenGate } from "../components/HostTokenGate";
 import { QuestionEditor, type QuestionDraft } from "../components/QuestionEditor";
 import { QuestionBankTools } from "../components/QuestionBankTools";
 import { RealtimeBadge } from "../components/RealtimeBadge";
+import { useAccessCode } from "../hooks/useAccessCode";
 import { useHostGame } from "../hooks/useHostGame";
 import {
   deleteFastMoneyQuestion,
@@ -375,6 +379,7 @@ export function HostSetup() {
   const { gameId } = useParams<{ gameId: string }>();
   const { game, host, hostToken, isHost, realtime, loading, error, hostError, applyUpdate, patchHost } =
     useHostGame(gameId);
+  const access = useAccessCode(gameId, hostToken);
 
   if (!gameId) {
     return (
@@ -408,6 +413,24 @@ export function HostSetup() {
   const fmNeeded = game.config.fastMoneyQuestionCount;
   const fmOn = game.config.fastMoneyEnabled;
   const lineup = host?.lineup;
+
+  /** Add questions after the existing ones. Each shows as soon as it is saved, so a failure part-way loses nothing. */
+  async function addToBank(bank: QuestionBank, onSaved?: () => void): Promise<void> {
+    if (!gameId || !hostToken) return;
+    let nextSurvey = surveys.reduce((max, s) => Math.max(max, s.number), 0) + 1;
+    let nextFm = fastMoneyQuestions.reduce((max, q) => Math.max(max, q.number), 0) + 1;
+    for (const q of bank.surveys) {
+      const saved = await upsertSurvey(gameId, hostToken, nextSurvey++, q.text, q.answers);
+      patchHost((current) => ({ ...current, surveys: [...current.surveys, saved].sort((a, b) => a.number - b.number) }));
+      onSaved?.();
+    }
+    for (const q of bank.fastMoney) {
+      const saved = await upsertFastMoneyQuestion(gameId, hostToken, nextFm++, q.text, q.answers);
+      patchHost((current) => ({ ...current, fastMoneyQuestions: [...current.fastMoneyQuestions, saved].sort((a, b) => a.number - b.number) }));
+      onSaved?.();
+    }
+  }
+
   const inLineup = (numbers: number[] | null | undefined, number: number): boolean => numbers?.includes(number) ?? false;
 
   return (
@@ -456,21 +479,23 @@ export function HostSetup() {
               surveys={surveys}
               fastMoneyQuestions={fastMoneyQuestions}
               busy={locked}
-              onImport={async (bank) => {
-                let nextSurvey = surveys.reduce((max, s) => Math.max(max, s.number), 0) + 1;
-                let nextFm = fastMoneyQuestions.reduce((max, q) => Math.max(max, q.number), 0) + 1;
-                const addedSurveys: Survey[] = [];
-                const addedFm: FastMoneyQuestion[] = [];
-                for (const q of bank.surveys) addedSurveys.push(await upsertSurvey(gameId, hostToken, nextSurvey++, q.text, q.answers));
-                for (const q of bank.fastMoney) addedFm.push(await upsertFastMoneyQuestion(gameId, hostToken, nextFm++, q.text, q.answers));
-                patchHost((current) => ({
-                  ...current,
-                  surveys: [...current.surveys, ...addedSurveys].sort((a, b) => a.number - b.number),
-                  fastMoneyQuestions: [...current.fastMoneyQuestions, ...addedFm].sort((a, b) => a.number - b.number),
-                }));
-              }}
+              onImport={addToBank}
             />
           </div>
+
+          {access.unlocked && access.ready && host && (
+            <GenerateQuestions
+              gameId={gameId}
+              hostToken={hostToken}
+              access={access}
+              locked={locked}
+              surveysMissing={Math.max(0, surveysNeeded - surveys.length)}
+              fastMoneyMissing={fmOn ? Math.max(0, fmNeeded - fastMoneyQuestions.length) : null}
+              onAdd={addToBank}
+            />
+          )}
+
+          <AccessCodePanel gameId={gameId} hostToken={hostToken} access={access} />
         </div>
 
         <div className="hx-setup__right">
