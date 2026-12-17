@@ -119,6 +119,7 @@ export function currentRoundOf(game: FullGame): RoundData | undefined {
  * a Fast Money response indexes into this list.
  */
 export function fastMoneySet(game: FullGame): FastMoneyQuestion[] {
+  if (!game.config.fastMoneyEnabled) return [];
   if (game.lineup && game.lineup.fastMoney.length > 0) {
     return game.lineup.fastMoney.flatMap((number) => game.fastMoneyQuestions.filter((q) => q.number === number));
   }

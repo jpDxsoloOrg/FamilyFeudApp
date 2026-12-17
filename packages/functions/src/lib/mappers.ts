@@ -211,6 +211,7 @@ export function toConfig(value: unknown): GameConfig {
         ? [...multipliers]
         : [...DEFAULT_CONFIG.roundMultipliers],
     strikesToSteal: n("strikesToSteal"),
+    fastMoneyEnabled: typeof raw.fastMoneyEnabled === "boolean" ? raw.fastMoneyEnabled : DEFAULT_CONFIG.fastMoneyEnabled,
     fastMoneyQuestionCount: n("fastMoneyQuestionCount"),
     fastMoneyP1Seconds: n("fastMoneyP1Seconds"),
     fastMoneyP2Seconds: n("fastMoneyP2Seconds"),

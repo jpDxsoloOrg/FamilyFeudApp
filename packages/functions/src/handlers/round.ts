@@ -115,7 +115,8 @@ async function applyAction(args: Args, action: RoundAction, fallback: GameEvent)
  * were already played (games that predate lineups) keep their surveys.
  */
 export function drawLineup(game: FullGame, rng?: () => number): Lineup {
-  const { roundCount, fastMoneyQuestionCount } = game.config;
+  const { roundCount, fastMoneyEnabled } = game.config;
+  const fastMoneyQuestionCount = fastMoneyEnabled ? game.config.fastMoneyQuestionCount : 0;
   const played = game.rounds.map((round) => round.surveyNumber);
   const unused = game.surveys.filter((survey) => !survey.used).map((survey) => survey.number);
   const fmPool = game.fastMoneyQuestions.map((question) => question.number);
@@ -288,7 +289,7 @@ export async function undoRoundAction(args: Args): Promise<GameUpdate> {
   return gameUpdate(withRound(game, previous), "ROUND_UNDONE");
 }
 
-/** End the round: bank the awarded pot; after the last round move to Fast Money. */
+/** End the round: bank the awarded pot; after the last round move to Fast Money, or finish if it is off. */
 export async function endRound(args: Args): Promise<GameUpdate> {
   const gameId = requiredString(args, "gameId");
   const hostToken = requiredString(args, "hostToken");
@@ -300,7 +301,8 @@ export async function endRound(args: Args): Promise<GameUpdate> {
   const winner = game.teams.find((t) => t.id === next.awardedToTeamId);
   const teams = game.teams.map((t) => (winner && t.id === winner.id ? { ...t, score: t.score + next.pot } : t));
   const isLast = next.number >= game.config.roundCount;
-  const status = isLast ? "FAST_MONEY" : "ROUND_ACTIVE";
+  const afterLast = game.config.fastMoneyEnabled ? "FAST_MONEY" : "FINISHED";
+  const status = isLast ? afterLast : "ROUND_ACTIVE";
 
   const table = tableName();
   const writes: TransactItems = [{ Put: { TableName: table, Item: roundItem(gameId, next) } }];
@@ -327,5 +329,5 @@ export async function endRound(args: Args): Promise<GameUpdate> {
   }
   await transactWrite(writes);
 
-  return gameUpdate(withRound({ ...game, status, teams }, next), "ROUND_ENDED");
+  return gameUpdate(withRound({ ...game, status, teams }, next), status === "FINISHED" ? "GAME_FINISHED" : "ROUND_ENDED");
 }

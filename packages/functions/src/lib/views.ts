@@ -62,7 +62,7 @@ export function toPublicGame(game: FullGame): GameView {
     teams: game.teams.map((team) => ({ ...team, players: teamPlayers(game.players, team.id) })),
     currentRound: round ? toPublicRound(round) : null,
     fastMoney:
-      game.status === "FAST_MONEY" || game.status === "FINISHED"
+      game.config.fastMoneyEnabled && (game.status === "FAST_MONEY" || game.status === "FINISHED")
         ? {
             stage: game.fastMoney.stage,
             teamId: game.fastMoney.teamId,

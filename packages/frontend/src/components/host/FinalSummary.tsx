@@ -12,12 +12,11 @@ interface Props {
 
 export function FinalSummary({ gameId, game, questions }: Props) {
   const fm = game.fastMoney;
-  if (!fm) return null;
   const [left, right] = game.teams;
   const tied = left && right && left.score === right.score;
   const winner = [...game.teams].sort((a, b) => b.score - a.score)[0];
   const target = game.config.fastMoneyTarget;
-  const names: [string, string] = [playerName(game, fm.playerIds[0]), playerName(game, fm.playerIds[1])];
+  const names: [string, string] = [playerName(game, fm?.playerIds[0]), playerName(game, fm?.playerIds[1])];
 
   return (
     <div className="hx-final">
@@ -32,12 +31,14 @@ export function FinalSummary({ gameId, game, questions }: Props) {
             </div>
           ))}
         </div>
-        <p className="hx-note">
-          Fast Money: {fm.total} of {target}
-          {fm.total >= target ? ", target beaten" : ", target missed"}
-        </p>
+        {fm && (
+          <p className="hx-note">
+            Fast Money: {fm.total} of {target}
+            {fm.total >= target ? ", target beaten" : ", target missed"}
+          </p>
+        )}
       </section>
-      <FastMoneyBoard fastMoney={fm} questionCount={game.config.fastMoneyQuestionCount} target={target} questions={questions} playerNames={names} />
+      {fm && <FastMoneyBoard fastMoney={fm} questionCount={game.config.fastMoneyQuestionCount} target={target} questions={questions} playerNames={names} />}
       <div className="button-row">
         <Link className="button" to={`/host/${gameId}/setup`}>
           Setup

@@ -24,7 +24,7 @@ export function seedFastMoney(t: FakeTable, questionCount = 3, authored = questi
   seedGame(t, {
     meta: {
       status: "FAST_MONEY",
-      config: { roundCount: 1, roundMultipliers: [1], strikesToSteal: 3, fastMoneyQuestionCount: questionCount, fastMoneyP1Seconds: 20, fastMoneyP2Seconds: 25, fastMoneyTarget: 100 },
+      config: { roundCount: 1, roundMultipliers: [1], strikesToSteal: 3, fastMoneyEnabled: true, fastMoneyQuestionCount: questionCount, fastMoneyP1Seconds: 20, fastMoneyP2Seconds: 25, fastMoneyTarget: 100 },
     },
     players: [
       player("a1", { teamId: "t1", order: 0 }),

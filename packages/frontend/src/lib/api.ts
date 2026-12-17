@@ -95,7 +95,7 @@ const PLAYER_FIELDS = "id displayName teamId order active";
 /** Everything a screen renders about a game. Shared by the query and the fan-out. */
 export const GAME_FIELDS = `
   id joinCode status
-  config { roundCount roundMultipliers strikesToSteal fastMoneyQuestionCount fastMoneyP1Seconds fastMoneyP2Seconds fastMoneyTarget }
+  config { roundCount roundMultipliers strikesToSteal fastMoneyEnabled fastMoneyQuestionCount fastMoneyP1Seconds fastMoneyP2Seconds fastMoneyTarget }
   players { ${PLAYER_FIELDS} }
   teams { id name score players { ${PLAYER_FIELDS} } }
   currentRound {

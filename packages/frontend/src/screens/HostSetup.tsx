@@ -20,7 +20,8 @@ import {
 import type { FastMoneyQuestion, GameConfig, Survey } from "../lib/types";
 import "../host.css";
 
-type ConfigDraft = Record<Exclude<keyof GameConfig, "roundMultipliers">, string> & { roundMultipliers: string[] };
+type NumberKey = Exclude<keyof GameConfig, "roundMultipliers" | "fastMoneyEnabled">;
+type ConfigDraft = Record<NumberKey, string> & { roundMultipliers: string[]; fastMoneyEnabled: boolean };
 
 function toDraft(config: GameConfig): ConfigDraft {
   return {
@@ -30,12 +31,16 @@ function toDraft(config: GameConfig): ConfigDraft {
     fastMoneyP1Seconds: String(config.fastMoneyP1Seconds),
     fastMoneyP2Seconds: String(config.fastMoneyP2Seconds),
     fastMoneyTarget: String(config.fastMoneyTarget),
+    fastMoneyEnabled: config.fastMoneyEnabled,
     roundMultipliers: config.roundMultipliers.map(String),
   };
 }
 
-function fromDraft(draft: ConfigDraft): GameConfig {
+/** With Fast Money off its fields are hidden, so a half-typed value there falls back to the saved one. */
+function fromDraft(edited: ConfigDraft, saved: GameConfig): GameConfig {
+  const draft = edited.fastMoneyEnabled ? edited : { ...toDraft(saved), roundCount: edited.roundCount, strikesToSteal: edited.strikesToSteal, roundMultipliers: edited.roundMultipliers };
   return {
+    fastMoneyEnabled: edited.fastMoneyEnabled,
     roundCount: Number(draft.roundCount),
     strikesToSteal: Number(draft.strikesToSteal),
     fastMoneyQuestionCount: Number(draft.fastMoneyQuestionCount),
@@ -46,9 +51,19 @@ function fromDraft(draft: ConfigDraft): GameConfig {
   };
 }
 
-const NUMBER_FIELDS: { key: Exclude<keyof GameConfig, "roundMultipliers">; label: string; hint: string; min: number; max: number }[] = [
+interface NumberField {
+  key: NumberKey;
+  label: string;
+  hint: string;
+  min: number;
+  max: number;
+}
+
+const ROUND_FIELDS: NumberField[] = [
   { key: "roundCount", label: "Rounds", hint: "1–10", min: 1, max: 10 },
   { key: "strikesToSteal", label: "Strikes to steal", hint: "1–5", min: 1, max: 5 },
+];
+const FAST_MONEY_FIELDS: NumberField[] = [
   { key: "fastMoneyQuestionCount", label: "Fast Money questions", hint: "1–10", min: 1, max: 10 },
   { key: "fastMoneyP1Seconds", label: "Player 1 seconds", hint: "5–180", min: 5, max: 180 },
   { key: "fastMoneyP2Seconds", label: "Player 2 seconds", hint: "5–180", min: 5, max: 180 },
@@ -101,7 +116,7 @@ function ConfigForm({
     setError(undefined);
     setMessage(undefined);
     try {
-      await onSave(fromDraft(draft));
+      await onSave(fromDraft(draft, config));
       setMessage("Saved");
     } catch (cause) {
       setError(toApiError(cause).message);
@@ -113,8 +128,20 @@ function ConfigForm({
   return (
     <form className="card form" onSubmit={submit} noValidate>
       {locked && <p className="notice">The game has started; settings are locked.</p>}
+      <label className="hx-check">
+        <input
+          type="checkbox"
+          checked={draft.fastMoneyEnabled}
+          disabled={locked}
+          onChange={(event) => setDraft((current) => ({ ...current, fastMoneyEnabled: event.target.checked }))}
+        />
+        <span>
+          <strong>Play Fast Money</strong>
+          <span className="muted small">{draft.fastMoneyEnabled ? "Two players race the clock after the last round." : "The game ends after the last round. Highest score wins."}</span>
+        </span>
+      </label>
       <div className="grid-2">
-        {NUMBER_FIELDS.map(({ key, label, hint, min, max }) => (
+        {(draft.fastMoneyEnabled ? [...ROUND_FIELDS, ...FAST_MONEY_FIELDS] : ROUND_FIELDS).map(({ key, label, hint, min, max }) => (
           <div className="field" key={key}>
             <label className="label" htmlFor={`cfg-${key}`}>
               {label} <span className="muted small">({hint})</span>
@@ -379,6 +406,7 @@ export function HostSetup() {
   const fastMoneyQuestions = host?.fastMoneyQuestions ?? [];
   const surveysNeeded = game.config.roundCount;
   const fmNeeded = game.config.fastMoneyQuestionCount;
+  const fmOn = game.config.fastMoneyEnabled;
   const lineup = host?.lineup;
   const inLineup = (numbers: number[] | null | undefined, number: number): boolean => numbers?.includes(number) ?? false;
 
@@ -408,7 +436,7 @@ export function HostSetup() {
           Surveys {surveys.length}/{surveysNeeded}
         </a>
         <a href="#fast-money">
-          Fast Money {fastMoneyQuestions.length}/{fmNeeded}
+          Fast Money {fmOn ? `${fastMoneyQuestions.length}/${fmNeeded}` : "off"}
         </a>
       </nav>
 
@@ -488,7 +516,7 @@ export function HostSetup() {
 
           <div id="fast-money">
             <QuestionList<FastMoneyQuestion>
-              heading={`Fast Money bank (${fastMoneyQuestions.length} · ${fmNeeded} needed)`}
+              heading={`Fast Money bank (${fastMoneyQuestions.length} · ${fmOn ? `${fmNeeded} needed` : "off for this game"})`}
               intro="Quick-fire questions for the finale, drawn at random from this bank unless pinned in the lineup. Locked once Fast Money starts."
               items={fastMoneyQuestions}
               editorTitle="Fast Money question"

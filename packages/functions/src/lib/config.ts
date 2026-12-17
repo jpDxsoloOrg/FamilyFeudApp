@@ -13,7 +13,7 @@ export const CONFIG_LIMITS = {
   multiplier: { min: 1, max: 10 },
 } as const;
 
-type NumericKey = Exclude<keyof GameConfig, "roundMultipliers">;
+type NumericKey = Exclude<keyof GameConfig, "roundMultipliers" | "fastMoneyEnabled">;
 
 function readInt(input: Args, key: NumericKey, fallback: number): number {
   const value = input[key];
@@ -22,6 +22,13 @@ function readInt(input: Args, key: NumericKey, fallback: number): number {
   if (typeof value !== "number" || !Number.isInteger(value) || value < limits.min || value > limits.max) {
     throw new ValidationError(`"${key}" must be an integer between ${limits.min} and ${limits.max}`);
   }
+  return value;
+}
+
+function readFastMoneyEnabled(input: Args, fallback: boolean): boolean {
+  const value = input.fastMoneyEnabled;
+  if (value === undefined || value === null) return fallback;
+  if (typeof value !== "boolean") throw new ValidationError('"fastMoneyEnabled" must be true or false');
   return value;
 }
 
@@ -55,6 +62,7 @@ export function mergeConfig(base: GameConfig, input: Args | undefined): GameConf
     roundCount,
     roundMultipliers,
     strikesToSteal: readInt(input, "strikesToSteal", base.strikesToSteal),
+    fastMoneyEnabled: readFastMoneyEnabled(input, base.fastMoneyEnabled),
     fastMoneyQuestionCount: readInt(input, "fastMoneyQuestionCount", base.fastMoneyQuestionCount),
     fastMoneyP1Seconds: readInt(input, "fastMoneyP1Seconds", base.fastMoneyP1Seconds),
     fastMoneyP2Seconds: readInt(input, "fastMoneyP2Seconds", base.fastMoneyP2Seconds),

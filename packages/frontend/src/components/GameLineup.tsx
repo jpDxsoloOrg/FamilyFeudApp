@@ -123,7 +123,7 @@ export function GameLineup({ config, surveys: allSurveys, fastMoneyQuestions, li
         <p className="muted small">Drawn when round 1 started. The lineup is now fixed.</p>
         <div className="lineup__grid">
           <DrawnList title="Rounds" slotLabel={roundLabel} numbers={lineup.surveys} bank={allSurveys} />
-          <DrawnList title="Fast Money" slotLabel={fmLabel} numbers={lineup.fastMoney} bank={fastMoneyQuestions} />
+          {config.fastMoneyEnabled && <DrawnList title="Fast Money" slotLabel={fmLabel} numbers={lineup.fastMoney} bank={fastMoneyQuestions} />}
         </div>
       </section>
     );
@@ -154,7 +154,7 @@ export function GameLineup({ config, surveys: allSurveys, fastMoneyQuestions, li
         repeats. Pick a specific question to lock it into a slot.
       </p>
       <BankStatus label="Survey bank" have={surveys.length} need={config.roundCount} unit="rounds" />
-      <BankStatus label="Fast Money bank" have={fastMoneyQuestions.length} need={config.fastMoneyQuestionCount} unit="needed" />
+      {config.fastMoneyEnabled && <BankStatus label="Fast Money bank" have={fastMoneyQuestions.length} need={config.fastMoneyQuestionCount} unit="needed" />}
       <div className="lineup__grid">
         <SlotList
           title="Rounds"
@@ -165,15 +165,17 @@ export function GameLineup({ config, surveys: allSurveys, fastMoneyQuestions, li
           busy={busy}
           onPick={(slot, value) => save(withPin(lineup.surveyPins, slot, value), lineup.fastMoneyPins)}
         />
-        <SlotList
-          title="Fast Money"
-          slotLabel={fmLabel}
-          count={config.fastMoneyQuestionCount}
-          bank={fastMoneyQuestions}
-          pins={lineup.fastMoneyPins}
-          busy={busy}
-          onPick={(slot, value) => save(lineup.surveyPins, withPin(lineup.fastMoneyPins, slot, value))}
-        />
+        {config.fastMoneyEnabled && (
+          <SlotList
+            title="Fast Money"
+            slotLabel={fmLabel}
+            count={config.fastMoneyQuestionCount}
+            bank={fastMoneyQuestions}
+            pins={lineup.fastMoneyPins}
+            busy={busy}
+            onPick={(slot, value) => save(lineup.surveyPins, withPin(lineup.fastMoneyPins, slot, value))}
+          />
+        )}
       </div>
       {error && <p className="field-error">{error}</p>}
       <div className="button-row">
