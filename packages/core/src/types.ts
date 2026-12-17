@@ -19,6 +19,8 @@ export interface GameConfig {
   /** One multiplier per round, e.g. [1, 1, 2, 3]. */
   roundMultipliers: number[];
   strikesToSteal: number;
+  /** Off: the game ends after the last round and no Fast Money questions are needed. */
+  fastMoneyEnabled: boolean;
   fastMoneyQuestionCount: number;
   fastMoneyP1Seconds: number;
   fastMoneyP2Seconds: number;
@@ -29,6 +31,7 @@ export const DEFAULT_CONFIG: GameConfig = {
   roundCount: 4,
   roundMultipliers: [1, 1, 2, 3],
   strikesToSteal: 3,
+  fastMoneyEnabled: true,
   fastMoneyQuestionCount: 5,
   fastMoneyP1Seconds: 20,
   fastMoneyP2Seconds: 25,

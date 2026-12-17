@@ -192,6 +192,7 @@ export function phaseChip(game: ApiGame): { short: string; label: string; full: 
     }
     return { short: "", label: "Between rounds", full: "Between rounds" };
   }
+  if (game.status === "FINISHED" && !game.fastMoney) return { short: "End", label: "Game over", full: "Game over" };
   if (game.status === "FAST_MONEY" || game.status === "FINISHED") {
     const fm = game.fastMoney;
     const label = fm ? fm.stage.replace("_", " ") : "";
@@ -352,7 +353,7 @@ function roundCue(ctx: CueContext, round: PublicRound): Cue {
         return withKeys({ ...blue, id: `${base.id}-hidden`, detail: `${hidden.length} still hidden`, lead: [next], support: [end], go: next });
       }
       const last = round.number >= game.config.roundCount;
-      const end = act("end-round", last ? "End round, to Fast Money" : "End round", "advance", actions.endRound, { size: "xl", key: "Space", icon: Flag });
+      const end = act("end-round", last ? (game.config.fastMoneyEnabled ? "End round, to Fast Money" : "End round, finish game") : "End round", "advance", actions.endRound, { size: "xl", key: "Space", icon: Flag });
       return withKeys({ ...blue, id: `${base.id}-clear`, lead: [end], go: end });
     }
   }
@@ -447,6 +448,7 @@ function fastMoneyCue(ctx: CueContext): Cue {
   const { game, actions, seconds } = ctx;
   const fm = game.fastMoney;
   const base = { mood: "plain" as const, eyebrow: phaseChip(game).full, lead: [] as CueAction[], support: [] as CueAction[] };
+  if (!fm && game.status === "FINISHED") return { ...base, id: "game-over", headline: "Game over", hint: "That's the show" };
   if (!fm) return { ...base, id: "fm-loading", headline: "Fast Money", hint: "Loading…" };
   const names = [playerName(game, fm.playerIds[0]), playerName(game, fm.playerIds[1])];
 

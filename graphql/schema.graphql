@@ -42,6 +42,7 @@ type GameConfig {
   roundCount: Int!
   roundMultipliers: [Int!]!
   strikesToSteal: Int!
+  fastMoneyEnabled: Boolean!
   fastMoneyQuestionCount: Int!
   fastMoneyP1Seconds: Int!
   fastMoneyP2Seconds: Int!
@@ -52,6 +53,7 @@ input GameConfigInput {
   roundCount: Int
   roundMultipliers: [Int!]
   strikesToSteal: Int
+  fastMoneyEnabled: Boolean
   fastMoneyQuestionCount: Int
   fastMoneyP1Seconds: Int
   fastMoneyP2Seconds: Int

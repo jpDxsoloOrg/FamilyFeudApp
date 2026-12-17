@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError, ValidationError } from "../lib/errors.js"
 import { keys } from "../lib/keys.js";
 import { installFakeDynamo, type FakeTable } from "../testSupport/fakeDynamo.js";
 import { GAME_ID, HOST_TOKEN, player, seedFastMoneyQuestions, seedGame, team } from "../testSupport/fixtures.js";
+import type { GameUpdate } from "../lib/views.js";
 import { hostGame } from "./queries.js";
 import {
   armBuzzers,
@@ -23,7 +24,7 @@ const host = { gameId: GAME_ID, hostToken: HOST_TOKEN };
 
 function seedReady(overrides: { roundCount?: number } = {}): void {
   seedGame(table, {
-    meta: { status: "TEAMS_SET", config: { roundCount: overrides.roundCount ?? 2, roundMultipliers: [1, 2].slice(0, overrides.roundCount ?? 2), strikesToSteal: 3, fastMoneyQuestionCount: 2, fastMoneyP1Seconds: 20, fastMoneyP2Seconds: 25, fastMoneyTarget: 200 },
+    meta: { status: "TEAMS_SET", config: { roundCount: overrides.roundCount ?? 2, roundMultipliers: [1, 2].slice(0, overrides.roundCount ?? 2), strikesToSteal: 3, fastMoneyEnabled: true, fastMoneyQuestionCount: 2, fastMoneyP1Seconds: 20, fastMoneyP2Seconds: 25, fastMoneyTarget: 200 },
       // Pinned so round 1 is always "Name a pet"; drawing is covered in its own tests.
       lineupPins: { surveys: [1, 2], fastMoney: [] },
     },
@@ -187,6 +188,24 @@ describe("round actions", () => {
     expect(table.get(`GAME#${GAME_ID}`, "ROUND#001")?.state).toBe("ENDED");
   });
 
+  it("finishes after the last round when Fast Money is off, with no Fast Money bank", async () => {
+    const meta = table.get(`GAME#${GAME_ID}`, "META")!;
+    table.seed({ ...meta, config: { ...(meta.config as object), fastMoneyEnabled: false } });
+    table.delete(`GAME#${GAME_ID}`, "FMQ#001");
+    table.delete(`GAME#${GAME_ID}`, "FMQ#002");
+
+    await startRound(host);
+    expect(table.get(`GAME#${GAME_ID}`, "META")?.lineup).toEqual({ surveys: [1, 2], fastMoney: [] });
+    const first = await finishRound();
+    expect(first).toMatchObject({ event: "ROUND_ENDED", game: { status: "ROUND_ACTIVE" } });
+
+    await startRound(host);
+    const last = await finishRound();
+    expect(last).toMatchObject({ event: "GAME_FINISHED", game: { status: "FINISHED", fastMoney: null } });
+    expect(table.get(`GAME#${GAME_ID}`, "META")?.status).toBe("FINISHED");
+    await expect(startRound(host)).rejects.toThrow(ConflictError);
+  });
+
   it("surfaces illegal transitions as conflicts and refuses without a round", async () => {
     await expect(armBuzzers(host)).rejects.toThrow(/No round/);
     await startRound(host);
@@ -241,7 +260,7 @@ describe("undoRoundAction", () => {
 });
 
 /** Fast path: face-off winner plays and clears the board. */
-async function finishRound(): Promise<void> {
+async function finishRound(): Promise<GameUpdate> {
   await armBuzzers(host);
   await setFaceOffWinner({ ...host, teamId: "t1" });
   await choosePassOrPlay({ ...host, playingTeamId: "t1" });
@@ -249,5 +268,5 @@ async function finishRound(): Promise<void> {
   for (const slot of view.currentBoard) {
     if (!slot.revealed) await revealAnswer({ ...host, index: slot.index });
   }
-  await endRound(host);
+  return endRound(host);
 }

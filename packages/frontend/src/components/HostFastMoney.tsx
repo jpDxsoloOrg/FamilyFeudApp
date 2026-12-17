@@ -193,10 +193,10 @@ export function HostFastMoney({ gameId, game, questions, answers, picks, reveal,
     return () => window.clearInterval(timer);
   }, [running, onPoll]);
 
+  if (game.status === "FINISHED") return <FinalSummary gameId={gameId} game={game} questions={questions} />;
   if (!fm) return null;
   const names: [string, string] = [playerName(game, fm.playerIds[0]), playerName(game, fm.playerIds[1])];
 
-  if (fm.stage === "DONE") return <FinalSummary gameId={gameId} game={game} questions={questions} />;
   if (fm.stage === "SETUP") return <PickPlayers game={game} picks={picks} />;
   if (fm.stage === "REVEAL") {
     return (

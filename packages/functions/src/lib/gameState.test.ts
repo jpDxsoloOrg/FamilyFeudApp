@@ -52,7 +52,7 @@ describe("loadGame", () => {
   it("fills missing config keys with defaults", async () => {
     seedGame(table, { meta: { config: { roundCount: 2 } as never } });
     const game = await loadGame(GAME_ID);
-    expect(game?.config).toMatchObject({ roundCount: 2, strikesToSteal: 3, fastMoneyTarget: 200 });
+    expect(game?.config).toMatchObject({ roundCount: 2, strikesToSteal: 3, fastMoneyEnabled: true, fastMoneyTarget: 200 });
   });
 });
 

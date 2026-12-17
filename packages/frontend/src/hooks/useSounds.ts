@@ -14,7 +14,7 @@ const SOUND_FOR_EVENT: Partial<Record<string, SoundName>> = {
   GAME_FINISHED: "win",
 };
 
-/** The TV and host carry these for the room; a roomful of phones would only echo them. */
+/** A `/watch` follower leaves these to the display, the host and the players' own devices. */
 const ROOM_EVENTS: ReadonlySet<string> = new Set(["BUZZ", "STRIKE", "ANSWER_REVEALED", "FM_ANSWER_REVEALED"]);
 
 export function withoutRoomSounds(update: ApiGameUpdate | undefined): ApiGameUpdate | undefined {
@@ -24,13 +24,17 @@ export function withoutRoomSounds(update: ApiGameUpdate | undefined): ApiGameUpd
 export function useSounds(lastEvent: ApiGameUpdate | undefined): { muted: boolean; toggleMuted: () => void } {
   const [muted, setMutedState] = useState(isMuted);
   const heard = useRef<string>();
+  const buzzHeard = useRef(false);
 
   useEffect(() => {
     const onGesture = (): void => unlock();
     window.addEventListener("pointerdown", onGesture, { passive: true });
+    // A touch only counts as a gesture once it ends, which `pointerdown` is too early for.
+    window.addEventListener("click", onGesture);
     window.addEventListener("keydown", onGesture);
     return () => {
       window.removeEventListener("pointerdown", onGesture);
+      window.removeEventListener("click", onGesture);
       window.removeEventListener("keydown", onGesture);
     };
   }, []);
@@ -41,6 +45,11 @@ export function useSounds(lastEvent: ApiGameUpdate | undefined): { muted: boolea
     const key = `${lastEvent.event}:${lastEvent.serverTime}`;
     if (key === heard.current) return;
     heard.current = key;
+    // The slower contestant's buzz is broadcast too, so count one buzz per arming.
+    const answering = lastEvent.game.currentRound?.state === "FACE_OFF_ANSWERING";
+    const repeatBuzz = lastEvent.event === "BUZZ" && (buzzHeard.current || !answering);
+    buzzHeard.current = answering;
+    if (repeatBuzz) return;
     const sound = SOUND_FOR_EVENT[lastEvent.event];
     if (sound) play(sound);
   }, [lastEvent]);

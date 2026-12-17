@@ -32,7 +32,10 @@ describe("createGame", () => {
 
   it("applies a partial config over the defaults", async () => {
     const { game } = await createGame({ config: { roundCount: 2, fastMoneyTarget: 150 } });
-    expect(game.config).toMatchObject({ roundCount: 2, roundMultipliers: [1, 1], fastMoneyTarget: 150 });
+    expect(game.config).toMatchObject({ roundCount: 2, roundMultipliers: [1, 1], fastMoneyEnabled: true, fastMoneyTarget: 150 });
+    const off = await createGame({ config: { fastMoneyEnabled: false } });
+    expect(off.game.config.fastMoneyEnabled).toBe(false);
+    await expect(createGame({ config: { fastMoneyEnabled: "no" } })).rejects.toThrow(/true or false/);
   });
 
   it("rejects an out-of-range config", async () => {
